@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Student Visa Guide — Single-file</title>
+  <style>
+    body { font-family: Inter, Arial, sans-serif; background:#eef2ff; color:#0f172a; margin:0; padding:20px; }
+    .wrap { max-width:1000px; margin:20px auto; background:white; border-radius:12px; padding:22px; box-shadow:0 6px 30px rgba(15,23,42,0.08); }
+    h1 { text-align:center; color:#1e3a8a; margin-bottom:6px; }
+    p.lead { text-align:center; color:#475569; margin-top:0; margin-bottom:18px; }
+    #controls { display:grid; grid-template-columns:1fr 320px; gap:16px; align-items:start; }
+    .left { }
+    .right { background:#f1f5f9; padding:12px; border-radius:10px; }
+    input[type="text"], select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid #cbd5e1; font-size:15px; }
+    button { padding:10px 14px; border-radius:8px; border:0; background:#1e3a8a; color:white; cursor:pointer; }
+    .card { background:white; border-radius:10px; padding:14px; box-shadow:0 2px 8px rgba(2,6,23,0.06); margin-top:14px; }
+    .flag { width:36px; height:24px; vertical-align:middle; margin-right:8px; border-radius:3px; border:1px solid #e2e8f0; }
+    .meta { color:#475569; font-size:14px; margin-top:6px; }
+    ul.docs { padding-left:20px; margin:8px 0 0 0; color:#0f172a; }
+    a.link { color:#0369a1; text-decoration:none; }
+    a.link:hover { text-decoration:underline; }
+    footer { text-align:center; color:#64748b; font-size:13px; margin-top:18px; }
+    @media (max-width:880px) { #controls { grid-template-columns:1fr; } .right { order: -1 } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Student Visa Guide Database — All Countries</h1>
+    <p class="lead">Pick a destination and see the typical student/intern visa checklist, embassy & official visa website. Always confirm on the official site before applying.</p>
+
+    <div id="controls">
+      <div class="left">
+        <input id="searchBox" type="text" placeholder="Search country (try: usa, us, united states, korea, turkey, etc.)" />
+        <div style="height:12px;"></div>
+        <label for="countrySelect"><strong>Select country</strong></label>
+        <select id="countrySelect"><option value="">-- Choose a country --</option></select>
+        <div class="card" id="visaCard" style="display:none;">
+          <h3 id="visaTitle"></h3>
+          <div class="meta" id="visaSubtitle"></div>
+          <h4 style="margin-top:12px;margin-bottom:6px;">Required Documents</h4>
+          <ul id="documents" class="docs"></ul>
+          <div style="margin-top:10px;">
+            <p style="margin:4px 0;"><strong>Embassy/Consulate:</strong> <a id="embassyLink" class="link" href="#" target="_blank">Visit</a></p>
+            <p style="margin:4px 0;"><strong>Official visa site:</strong> <a id="govLink" class="link" href="#" target="_blank">Visit</a></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="right">
+        <h4 style="margin-top:0">Quick Notes</h4>
+        <ul style="padding-left:18px; color:#334155;">
+          <li>Core documents (passport, acceptance/offer, proof of funds, photos) are common across most student/intern visas.</li>
+          <li>Some countries require health checks, vaccination (e.g., Yellow Fever), police clearance, or biometric data.</li>
+          <li>Check embassy & official government links above for consulate-specific details and appointment/biometric procedures.</li>
+          <li>If an entry includes a campus/annotation (e.g., "KU", "ITD"), check the sending institution for additional docs.</li>
+        </ul>
+        <div style="height:8px;"></div>
+        <button id="showAll">Show All Countries</button>
+      </div>
+    </div>
+
+    <footer>Built for IAESTE / student use. Data is a curated guide — verify with official links before applying.</footer>
+  </div>
+
+  <!-- Fuse.js for fuzzy search -->
+  <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2"></script>
+
+  <script>
+    // ======================
+    // FULL EMBEDDED DATASET
+    // (Each entry: country, visaType, documents[], embassyWebsite, govWebsite)
+    // ======================
+    const visaData = [
+      { country: "Afghanistan, KU", visaType: "Student Visa", documents: ["Valid passport (6+ months)", "Visa application form", "Letter of admission from institution (KU)", "Academic transcripts", "Passport photos", "Proof of funds", "Health/vaccination records"], embassyWebsite: "https://mfa.gov.af/en/", govWebsite: "https://mfa.gov.af/" },
+      { country: "Afghanistan", visaType: "Student Visa", documents: ["Valid passport (6+ months)", "Visa application form", "Letter of admission", "Transcripts", "Photos", "Proof of funds"], embassyWebsite: "https://mfa.gov.af/en/", govWebsite: "https://mfa.gov.af/" },
+
+      { country: "Albania, SB", visaType: "Student/Long-stay Visa (Type D)", documents: ["Valid passport", "Completed visa form", "Letter of acceptance", "Proof of accommodation", "Proof of funds", "Passport photos"], embassyWebsite: "https://punete.gov.al/en", govWebsite: "https://e-albania.al/EN" },
+      { country: "Albania", visaType: "Student/Long-stay Visa (Type D)", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Accommodation proof"], embassyWebsite: "", govWebsite: "https://e-albania.al/EN" },
+
+      { country: "Australia", visaType: "Student Visa (Subclass 500) / Training (Subclass 407)", documents: ["Valid passport", "Confirmation of Enrolment (CoE) or training nomination", "Proof of funds (tuition + living)", "OSHC (health cover)", "Genuine Student evidence", "Passport photos"], embassyWebsite: "https://india.embassy.gov.au/", govWebsite: "https://immi.homeaffairs.gov.au/" },
+
+      { country: "Austria", visaType: "Student Residence Permit / Visa D", documents: ["Valid passport", "Letter of admission", "Proof of sufficient funds (blocked account / scholarship)", "Proof of accommodation", "Health insurance", "Photos"], embassyWebsite: "https://www.bmeia.gv.at/", govWebsite: "https://www.migration.gv.at/en/" },
+
+      { country: "Azerbaijan, BIR", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Academic transcripts", "Proof of funds", "Photos"], embassyWebsite: "https://evisa.gov.az/en/", govWebsite: "https://mfa.gov.az/en" },
+      { country: "Azerbaijan", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "https://evisa.gov.az/", govWebsite: "https://mfa.gov.az/en" },
+
+      { country: "Bangladesh", visaType: "Student Visa", documents: ["Valid passport (6+ months)", "Visa application (visa.gov.bd)", "Letter of acceptance", "Passport photos", "Proof of funds", "Medical certificate (if required)"], embassyWebsite: "https://visa.gov.bd/", govWebsite: "https://www.mofa.gov.bd/" },
+
+      { country: "Belgium", visaType: "Long-stay Student Visa (Type D)", documents: ["Valid passport", "Long-stay visa application", "Letter of acceptance", "Proof of financial means", "Medical insurance", "Photos"], embassyWebsite: "https://diplomatie.belgium.be/en", govWebsite: "https://dofi.ibz.be/en" },
+
+      { country: "Benin, CTC", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Yellow fever vaccination", "Photos"], embassyWebsite: "https://beninembassy.us/", govWebsite: "https://www.gouv.bj/" },
+      { country: "Benin", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "https://beninembassy.us/", govWebsite: "https://www.gouv.bj/" },
+
+      { country: "Bolivia", visaType: "Student Visa / Temporary Study", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos", "Medical certificate (if needed)"], embassyWebsite: "", govWebsite: "https://www.rree.gob.bo/" },
+
+      { country: "Bosnia and Herzegovina", visaType: "Student Visa (D) / Residence for study", documents: ["Valid passport", "Visa/residence application", "Letter of acceptance", "Proof of funds", "Accommodation proof", "Health insurance"], embassyWebsite: "", govWebsite: "https://mfa.gov.ba/" },
+
+      { country: "Botswana, BIUST", visaType: "Student Visa / Study Permit", documents: ["Valid passport", "Visa application", "Letter of acceptance (BIUST)", "Proof of funds", "Passport photos"], embassyWebsite: "https://www.gov.bw/", govWebsite: "https://www.gov.bw/" },
+      { country: "Botswana", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "https://www.gov.bw/", govWebsite: "https://www.gov.bw/" },
+
+      { country: "Brazil", visaType: "Student Visa (VITEM-IV)", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds", "Photos", "Criminal record (if requested)"], embassyWebsite: "https://www.gov.br/mre", govWebsite: "https://www.gov.br/mre/en" },
+
+      { country: "Burundi, KA", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.mae.gov.bi/" },
+      { country: "Burundi", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mae.gov.bi/" },
+
+      { country: "Cameroon, ELA", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.minrex.cm/" },
+      { country: "Cameroon", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.minrex.cm/" },
+
+      { country: "Canada", visaType: "Study Permit / Student Visa", documents: ["Valid passport", "Letter of Acceptance (LOA)", "Proof of funds (tuition + living)", "Study permit application", "Biometrics / medical exam (if required)", "Passport photos"], embassyWebsite: "https://www.canadainternational.gc.ca/", govWebsite: "https://www.canada.ca/en/immigration-refugees-citizenship/services/study-canada/study-permit.html" },
+
+      { country: "Chile, TU", visaType: "Student Visa / Temporary Stay", documents: ["Valid passport", "Letter of acceptance (TU)", "Visa application", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://chile.gob.cl/" },
+      { country: "Chile", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://chile.gob.cl/" },
+
+      { country: "China, ECInt", visaType: "Student Visa (X1/X2)", documents: ["Valid passport", "Visa application form", "Admission notice / JW201/JW202 or CoE", "Passport photos", "Medical exam (for X1)", "Proof of funds"], embassyWebsite: "http://in.china-embassy.gov.cn/", govWebsite: "https://www.visaforchina.org/" },
+      { country: "China, HLG", visaType: "Student Visa (X1/X2)", documents: ["Valid passport", "Admission documents (HLG)", "Visa application", "Photos", "Proof of funds"], embassyWebsite: "http://in.china-embassy.gov.cn/", govWebsite: "https://www.visaforchina.org/" },
+      { country: "China Hong Kong", visaType: "Study/Student Entry Permit", documents: ["Valid passport", "Visa/entry permit application (if required)", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "https://www.had.gov.hk/en/index.html", govWebsite: "https://www.immd.gov.hk/eng/services/visas/study-entry-permit.html" },
+      { country: "China Macao", visaType: "Study/Student Permit (Macao SAR)", documents: ["Valid passport", "Letter of acceptance", "Macao immigration forms", "Proof of funds", "Photos"], embassyWebsite: "https://www.gcs.gov.mo/", govWebsite: "https://www.fsm.gov.mo/psp/" },
+
+      { country: "Colombia", visaType: "Student Visa (V)", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.cancilleria.gov.co/en" },
+
+      { country: "Croatia", visaType: "Student Visa / Temporary Residence", documents: ["Valid passport", "Visa/residence application", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof"], embassyWebsite: "https://mvep.gov.hr/en", govWebsite: "https://mup.gov.hr/" },
+
+      { country: "Czech Republic", visaType: "Long-term Visa / Residence Permit for Study", documents: ["Valid passport", "Visa application (long-stay)", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof"], embassyWebsite: "https://www.mzv.cz/jnp/en/index.html", govWebsite: "https://www.mvcr.cz/mvcren/" },
+
+      { country: "Ecuador", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Medical certificate (if requested)"], embassyWebsite: "", govWebsite: "https://www.cancilleria.gob.ec/" },
+
+      { country: "Egypt", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos", "Medical certificate (if requested)"], embassyWebsite: "https://www.mfa.gov.eg/", govWebsite: "https://www.visa2egypt.gov.eg/" },
+
+      { country: "France", visaType: "Long-stay student visa (VLS-TS) / Student", documents: ["Valid passport", "France-Visas application", "Letter of acceptance / Campus France", "Proof of funds", "Proof of accommodation", "Health insurance"], embassyWebsite: "https://in.ambafrance.org/", govWebsite: "https://france-visas.gouv.fr/" },
+
+      { country: "Gambia, MIMT", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of admission (check MIMT)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mfa.gm/" },
+      { country: "Gambia", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.mfa.gm/" },
+
+      { country: "Germany", visaType: "Student / National Visa (D) for Studies/Internship", documents: ["Valid passport", "Visa application (National)", "Letter of admission", "Proof of funds (blocked account or scholarship)", "Health insurance", "Transcripts", "Photos"], embassyWebsite: "https://india.diplo.de/in-en", govWebsite: "https://www.auswaertiges-amt.de/en/einreiseundaufenthalt" },
+
+      { country: "Ghana", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.gh/" },
+
+      { country: "Greece", visaType: "National Visa (D) / Student", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof"], embassyWebsite: "https://www.mfa.gr/en/", govWebsite: "https://www.mfa.gr/en/" },
+
+      { country: "Hungary", visaType: "Student Visa (D)", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Accommodation proof", "Health insurance", "Photos"], embassyWebsite: "https://mfa.gov.hu/en", govWebsite: "https://www.bmbah.hu/en" },
+
+      { country: "India", visaType: "Student/Intern Visa (various)", documents: ["Valid passport", "Visa application / form", "Letter of admission / internship offer", "Proof of funds", "Passport photos", "Medical certificate (if requested)"], embassyWebsite: "https://www.mea.gov.in/", govWebsite: "https://indianvisaonline.gov.in/" },
+
+      { country: "Indonesia, UAJY", visaType: "Study / Student Visa", documents: ["Valid passport", "Letter of acceptance (UAJY)", "Sponsorship letter", "Proof of funds", "Visa application"], embassyWebsite: "https://kemlu.go.id/", govWebsite: "https://imigrasi.go.id/" },
+      { country: "Indonesia", visaType: "Student Visa / Temporary Stay", documents: ["Valid passport", "Letter of acceptance", "Proof of funds", "Sponsorship / sponsor letter", "Photos"], embassyWebsite: "https://kemlu.go.id/", govWebsite: "https://imigrasi.go.id/" },
+
+      { country: "Iran", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos", "Medical checks"], embassyWebsite: "", govWebsite: "https://en.mfa.ir/" },
+
+      { country: "Iraq, UA", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of admission (UA)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://mofa.gov.iq/" },
+      { country: "Iraq", visaType: "Student Visa", documents: ["Valid passport", "Letter of admission", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://mofa.gov.iq/" },
+
+      { country: "Jamaica, STEEP", visaType: "Student / Training Visa", documents: ["Valid passport", "Letter of acceptance (STEEP)", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://mfaft.gov.jm/" },
+      { country: "Jamaica", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds"], embassyWebsite: "", govWebsite: "https://mfaft.gov.jm/" },
+
+      { country: "Japan", visaType: "Student Visa / Internship (Cultural Activities)", documents: ["Valid passport", "Visa application form", "Certificate of Eligibility (CoE) for many programs", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "https://www.in.emb-japan.go.jp/", govWebsite: "https://www.mofa.go.jp/j_info/visit/visa/" },
+
+      { country: "Jordan", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.jo/" },
+
+      { country: "Kazakhstan", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://mfa.gov.kz/en" },
+
+      { country: "Kenya", visaType: "Student Permit / Visa", documents: ["Valid passport", "Visa application / eVisa", "Letter of acceptance", "Proof of funds", "Passport photos", "Medical/vaccination certificates if required"], embassyWebsite: "", govWebsite: "https://www.immigration.go.ke/" },
+
+      { country: "Korea", visaType: "D-2 Student Visa (South Korea)", documents: ["Valid passport", "Visa application", "Certificate of Admission", "Proof of funds", "Transcripts", "Passport photos", "Medical/TB test if required"], embassyWebsite: "https://overseas.mofa.go.kr/en/", govWebsite: "https://www.visa.go.kr/openPage.do?MENU_ID=10101" },
+
+      { country: "Kyrgyzstan, IntUIT", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (IntUIT)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.gov.kg/" },
+      { country: "Kyrgyzstan", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://mfa.gov.kg/en" },
+
+      { country: "Lebanon", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos", "Medical certificate if requested"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.lb/" },
+
+      { country: "Macedonia", visaType: "Student Visa / Temporary Residence for Study", documents: ["Valid passport", "Visa/residence application", "Letter of acceptance", "Proof of funds", "Accommodation proof", "Health insurance"], embassyWebsite: "", govWebsite: "https://mfa.gov.mk/" },
+
+      { country: "Malta", visaType: "Student Visa / Residence Permit", documents: ["Valid passport", "Visa application if required", "Letter of acceptance", "Proof of funds", "Health insurance", "Photos"], embassyWebsite: "https://foreign.gov.mt/en/", govWebsite: "https://identitymalta.com/" },
+
+      { country: "Mexico, ITD", visaType: "Student Visa", documents: ["Valid passport", "Visa/temporary resident application", "Letter of acceptance (ITD)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.gob.mx/segob" },
+      { country: "Mexico", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Visa form", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.gob.mx/segob" },
+
+      { country: "Mongolia", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos", "Medical check"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.mn/en/" },
+
+      { country: "Nepal", visaType: "Study/Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds/sponsor letter", "Passport photos"], embassyWebsite: "", govWebsite: "https://mofa.gov.np/" },
+
+      { country: "Nicaragua, ULSA", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (ULSA)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.cancilleria.gob.ni/" },
+      { country: "Nicaragua", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.cancilleria.gob.ni/" },
+
+      { country: "Nigeria", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of tuition payment (if applicable)", "Proof of funds", "Passport photos", "Police clearance"], embassyWebsite: "https://nigeriahc.org/", govWebsite: "https://immigration.gov.ng/" },
+
+      { country: "Norway", visaType: "Residence Permit for Studies", documents: ["Valid passport", "Residence permit application for studies", "Letter of acceptance", "Proof of funds", "Proof of accommodation", "Health insurance if required"], embassyWebsite: "https://www.norway.no/en/india/", govWebsite: "https://www.udi.no/en/" },
+
+      { country: "Oman", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos", "Medical certificate if requested"], embassyWebsite: "", govWebsite: "https://www.rop.gov.om/" },
+
+      { country: "Pakistan", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos", "Police/character certificate if required"], embassyWebsite: "https://mofa.gov.pk/", govWebsite: "https://www.dgip.gov.pk/" },
+
+      { country: "Palestine", visaType: "Student/Permit (coordination routes)", documents: ["Valid passport", "Letter of acceptance", "Coordination documents depending on route", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.palestinecabinet.gov.ps/" },
+
+      { country: "Panama", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.mire.gob.pa/" },
+
+      { country: "Peru", visaType: "Student Visa / Temporary Resident", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.gob.pe/" },
+
+      { country: "Philippines", visaType: "Student Visa (9(f))", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of financial capacity", "Medical exam report", "Passport photos"], embassyWebsite: "https://newdelhipe.dfa.gov.ph/", govWebsite: "https://immigration.gov.ph/" },
+
+      { country: "Poland", visaType: "National Visa (D) / Temporary Residence for Study", documents: ["Valid passport", "Visa application (D)", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof", "Passport photos"], embassyWebsite: "https://www.gov.pl/web/diplomacy", govWebsite: "https://www.gov.pl/web/poland" },
+
+      { country: "Qatar", visaType: "Student Visa / Entry Permit", documents: ["Valid passport", "Entry permit / visa application", "Letter of acceptance", "Proof of funds", "Passport photos", "Health certificate"], embassyWebsite: "", govWebsite: "https://portal.moi.gov.qa/" },
+
+      { country: "Romania", visaType: "Student Visa (D) / Residence Permit", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof", "Photos"], embassyWebsite: "https://www.mae.ro/en", govWebsite: "https://www.andreea.ro/" },
+
+      { country: "Saudi Arabia, KAUST", visaType: "Student Visa (University-specific: KAUST)", documents: ["Valid passport", "Visa application", "Letter of acceptance (KAUST)", "Proof of funds / scholarship details", "Medical exam", "Photos"], embassyWebsite: "https://embassies.mofa.gov.sa/", govWebsite: "https://www.mofa.gov.sa/" },
+      { country: "Saudi Arabia", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Medical exam", "Proof of funds", "Photos"], embassyWebsite: "https://embassies.mofa.gov.sa/", govWebsite: "https://www.mofa.gov.sa/" },
+
+      { country: "Serbia", visaType: "Student Visa / Temporary Residence", documents: ["Valid passport", "Visa/residence application", "Letter of acceptance", "Proof of funds", "Health insurance", "Photos"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.rs/en/" },
+
+      { country: "Sierra Leone, FBC", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (FBC)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mofaic.gov.sl/" },
+      { country: "Sierra Leone, NU", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance (NU)", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.mofaic.gov.sl/" },
+      { country: "Sierra Leone", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.mofaic.gov.sl/" },
+
+      { country: "Slovakia", visaType: "National Visa / Residence for Study", documents: ["Valid passport", "Visa/residence application", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof", "Photos"], embassyWebsite: "https://www.mzv.sk/en", govWebsite: "https://www.minv.sk/" },
+
+      { country: "Slovenia", visaType: "Student Visa / Temporary Residence", documents: ["Valid passport", "Residence/visa application", "Letter of acceptance", "Proof of funds", "Health insurance", "Photos"], embassyWebsite: "https://www.gov.si/en/", govWebsite: "https://www.gov.si/en/" },
+
+      { country: "Spain", visaType: "Student Visa (Type D)", documents: ["Valid passport", "Long-stay student visa application", "Letter of acceptance", "Proof of funds", "Medical/health certificate", "Police record (if required)"], embassyWebsite: "https://www.exteriores.gob.es/en", govWebsite: "https://www.exteriores.gob.es/en" },
+
+      { country: "Sri Lanka, UM", visaType: "Student Visa / Study Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (UM)", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.immigration.gov.lk/" },
+      { country: "Sri Lanka", visaType: "Student Visa", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.immigration.gov.lk/" },
+
+      { country: "Sweden", visaType: "Residence Permit for Studies", documents: ["Valid passport", "Residence permit application for studies", "Letter of admission", "Proof of funds", "Health insurance if applicable", "Passport photos"], embassyWebsite: "https://www.swedenabroad.se/en/", govWebsite: "https://www.migrationsverket.se/English.html" },
+
+      { country: "Switzerland", visaType: "Student Visa / National Visa (D)", documents: ["Valid passport", "Visa application (D)", "Letter of acceptance", "Proof of funds", "Health insurance", "Accommodation proof", "Photos"], embassyWebsite: "https://www.eda.admin.ch/eda/en/home.html", govWebsite: "https://www.sem.admin.ch/sem/en/home.html" },
+
+      { country: "Tajikistan", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://mfa.tj/en/" },
+
+      { country: "Tanzania", visaType: "Study Visa / Residence Permit", documents: ["Valid passport", "Visa application / eVisa", "Letter of acceptance", "Proof of funds", "Passport photos", "Medical certificate if requested"], embassyWebsite: "", govWebsite: "https://www.immigration.go.tz/" },
+      { country: "Tanzania, DR", visaType: "Study Visa (DR annotation)", documents: ["Same as Tanzania entry; verify DR institution specifics"], embassyWebsite: "", govWebsite: "https://www.immigration.go.tz/" },
+
+      { country: "Thailand", visaType: "Non-Immigrant ED Visa (Education)", documents: ["Valid passport", "Visa application (ED)", "Letter of acceptance", "Proof of funds", "Passport photos", "Medical certificate if required"], embassyWebsite: "https://thaiembassy.org/", govWebsite: "https://www.thaievisa.go.th/" },
+
+      { country: "Tunisia", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos", "Medical certificate if requested"], embassyWebsite: "", govWebsite: "https://www.diplomatie.gov.tn/" },
+
+      { country: "Türkiye", visaType: "Student Visa / Residence Permit for Study", documents: ["Valid passport", "Student visa application", "Letter of acceptance", "Proof of funds", "Passport photos", "Health insurance", "Residence permit application after arrival"], embassyWebsite: "https://www.mfa.gov.tr/", govWebsite: "https://www.goc.gov.tr/" },
+
+      { country: "Uganda, TIS", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (TIS)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mofa.go.ug/" },
+      { country: "Uganda", visaType: "Student Visa / Study Permit", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.mofa.go.ug/" },
+
+      { country: "United Arab Emirates", visaType: "Student Visa", documents: ["Valid passport", "Visa application / entry permit", "Letter of acceptance", "Proof of funds", "Health insurance", "Passport photos"], embassyWebsite: "https://u.ae/en/information-and-services/visa-and-emirates-id", govWebsite: "https://u.ae/en" },
+
+      { country: "United Kingdom", visaType: "Student Visa", documents: ["Valid passport", "Confirmation of Acceptance for Studies (CAS)", "Proof of funds", "Visa application (UKVI)", "ATAS if required", "TB test if required"], embassyWebsite: "https://www.gov.uk/world/organisations", govWebsite: "https://www.gov.uk/student-visa" },
+
+      { country: "United States, PU", visaType: "F-1 / J-1 (PU annotation)", documents: ["Form I-20 (F-1) or DS-2019 (J-1)", "DS-160", "SEVIS fee payment (I-901)", "Passport", "Visa appointment confirmation", "Proof of funds", "Transcripts"], embassyWebsite: "https://in.usembassy.gov/", govWebsite: "https://travel.state.gov/" },
+      { country: "United States, RH", visaType: "F-1 (RH annotation)", documents: ["Same as US F-1; check RH institution for I-20 details"], embassyWebsite: "https://in.usembassy.gov/", govWebsite: "https://travel.state.gov/" },
+      { country: "United States, RI", visaType: "F-1 (RI annotation)", documents: ["Same as US F-1; institution-specific I-20/DS-2019"], embassyWebsite: "https://in.usembassy.gov/", govWebsite: "https://travel.state.gov/" },
+      { country: "United States", visaType: "F-1 / J-1 / Student Visas", documents: ["Valid passport", "Form I-20 (F-1) or DS-2019 (J-1)", "DS-160 confirmation", "SEVIS I-901 receipt", "Visa appointment confirmation", "Proof of funds", "Passport photos"], embassyWebsite: "https://in.usembassy.gov/", govWebsite: "https://travel.state.gov/" },
+
+      { country: "Uzbekistan", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://mfa.uz/en/" },
+
+      { country: "Vietnam, TNU", visaType: "Study Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (TNU)", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.mofa.gov.vn/en/" },
+      { country: "Vietnam", visaType: "Student Visa / DH", documents: ["Valid passport", "Letter of acceptance", "Visa application", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mofa.gov.vn/en/" },
+
+      { country: "Yemen, HF", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (HF)", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mofa-ye.org/" },
+      { country: "Yemen", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds"], embassyWebsite: "", govWebsite: "https://www.mofa-ye.org/" },
+
+      { country: "Zambia, DC", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance (DC)", "Proof of funds", "Passport photos"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.zm/" },
+      { country: "Zambia", visaType: "Student Visa", documents: ["Valid passport", "Visa application", "Letter of acceptance", "Proof of funds", "Photos"], embassyWebsite: "", govWebsite: "https://www.mfa.gov.zm/" }
+    ];
+
+    // ======================
+    // App logic: populate dropdown, fuzzy search, render details
+    // ======================
+    // Sort alphabetically by country label (case-insensitive)
+    visaData.sort((a,b) => a.country.toLowerCase().localeCompare(b.country.toLowerCase()));
+
+    // Fuse.js instance for fuzzy search (search on country string)
+    const fuse = new Fuse(visaData, { keys: ['country'], threshold: 0.28, minMatchCharLength: 1 });
+
+    const countrySelect = document.getElementById('countrySelect');
+    const searchBox = document.getElementById('searchBox');
+    const visaCard = document.getElementById('visaCard');
+    const visaTitle = document.getElementById('visaTitle');
+    const visaSubtitle = document.getElementById('visaSubtitle');
+    const docsList = document.getElementById('documents');
+    const embassyLink = document.getElementById('embassyLink');
+    const govLink = document.getElementById('govLink');
+    const showAllBtn = document.getElementById('showAll');
+
+    function populateDropdown(list) {
+      countrySelect.innerHTML = '<option value="">-- Choose a country --</option>';
+      list.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.country;
+        opt.textContent = item.country;
+        countrySelect.appendChild(opt);
+      });
+    }
+
+    function displayEntry(entry) {
+      if (!entry) { visaCard.style.display = 'none'; return; }
+      visaCard.style.display = 'block';
+      const baseName = entry.country.split(',')[0].trim();
+      visaTitle.innerHTML = `<img class="flag" src="https://flagcdn.com/48x36/${getFlagCode(baseName)}.png" onerror="this.style.display='none'"> ${escapeHtml(entry.country)}`;
+      visaSubtitle.textContent = entry.visaType || 'Student Visa';
+      docsList.innerHTML = '';
+      (entry.documents || []).forEach(d => {
+        const li = document.createElement('li');
+        li.textContent = d;
+        docsList.appendChild(li);
+      });
+      embassyLink.href = entry.embassyWebsite || '#';
+      embassyLink.textContent = entry.embassyWebsite ? entry.embassyWebsite : 'Not provided';
+      govLink.href = entry.govWebsite || '#';
+      govLink.textContent = entry.govWebsite ? entry.govWebsite : 'Not provided';
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // initial populate
+    populateDropdown(visaData);
+
+    // default select India if present
+    const defaultIndex = visaData.findIndex(e => e.country.toLowerCase().startsWith('india'));
+    if (defaultIndex >= 0) {
+      countrySelect.value = visaData[defaultIndex].country;
+      displayEntry(visaData[defaultIndex]);
+      // scroll to show card
+      setTimeout(()=>{ visaCard.scrollIntoView({behavior:'smooth'}); }, 200);
+    }
+
+    // select change
+    countrySelect.addEventListener('change', () => {
+      const val = countrySelect.value;
+      if (!val) { displayEntry(null); return; }
+      const e = visaData.find(x => x.country === val);
+      displayEntry(e);
+    });
+
+    // search box filtering using Fuse
+    searchBox.addEventListener('input', (ev) => {
+      const q = ev.target.value.trim();
+      if (!q) { populateDropdown(visaData); return; }
+      const results = fuse.search(q).map(r => r.item);
+      // if no fuzzy results and q looks like short code (e.g., 'us'), also try basic contains
+      if (results.length === 0) {
+        const alt = visaData.filter(v => v.country.toLowerCase().includes(q.toLowerCase()));
+        populateDropdown(alt);
+      } else {
+        populateDropdown(results);
+      }
+    });
+
+    showAllBtn.addEventListener('click', () => { populateDropdown(visaData); countrySelect.scrollIntoView({behavior:'smooth'}); });
+
+    // flag code helper: maps base country name to ISO 2-letter codes used by flagcdn
+    function getFlagCode(rawName) {
+      const name = rawName.toLowerCase();
+      const map = {
+        'united states':'us','usa':'us','america':'us',
+        'united kingdom':'gb','uk':'gb','britain':'gb',
+        'south korea':'kr','korea':'kr','republic of korea':'kr',
+        'north korea':'kp',
+        'united arab emirates':'ae','uae':'ae',
+        'saudi arabia':'sa',
+        'czech republic':'cz','czechia':'cz',
+        'russia':'ru','syrian arab republic':'sy',
+        'vietnam':'vn','china hong kong':'hk','china macao':'mo',
+        'taiwan':'tw',
+        'ivory coast':'ci','côte d’ivoire':'ci',
+        'turkiye':'tr','turkey':'tr',
+        'united states, pu':'us','united states, rh':'us','united states, ri':'us',
+        'india':'in'
+      };
+      // try map
+      if (map[name]) return map[name];
+      // try simple heuristics: take first two letters if alphabetic
+      const alpha = name.replace(/[^a-z]/g,'');
+      if (alpha.length >= 2) return alpha.slice(0,2);
+      return 'un'; // unknown (flagcdn will 404 so image hides)
+    }
+
+    // small helper to escape HTML in innerText usage above
+  </script>
+</body>
+</html>
